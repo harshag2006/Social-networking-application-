@@ -1,0 +1,599 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BFS Social Network Visualizer</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #172554;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+header p {
+    margin-top: 8px;
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.panel {
+    background: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000012;
+}
+
+h2 {
+    margin-bottom: 15px;
+    color: #1e3a8a;
+}
+
+.controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+select, button {
+    padding: 11px 16px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    font-size: 15px;
+}
+
+button {
+    cursor: pointer;
+    background: #2563eb;
+    color: white;
+    border: none;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.reset {
+    background: #64748b;
+}
+
+.legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+}
+
+.legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+svg {
+    width: 100%;
+    height: 420px;
+    background: #f8fafc;
+    border-radius: 10px;
+}
+
+.edge {
+    stroke: #94a3b8;
+    stroke-width: 2;
+}
+
+.edge.active {
+    stroke: #2563eb;
+    stroke-width: 4;
+}
+
+.node circle {
+    fill: #cbd5e1;
+    stroke: #475569;
+    stroke-width: 2;
+}
+
+.node text {
+    font-size: 13px;
+    text-anchor: middle;
+    font-weight: bold;
+    fill: #1e293b;
+}
+
+.node.start circle {
+    fill: #facc15;
+}
+
+.node.level1 circle {
+    fill: #60a5fa;
+}
+
+.node.level2 circle {
+    fill: #4ade80;
+}
+
+.node.visited circle {
+    stroke: #1d4ed8;
+    stroke-width: 4;
+}
+
+.node text {
+    pointer-events: none;
+}
+
+.data-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+}
+
+.data-box {
+    background: #f1f5f9;
+    padding: 15px;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.data-box h3 {
+    margin-bottom: 10px;
+    color: #1e40af;
+}
+
+.data-box p {
+    line-height: 1.7;
+}
+
+#status {
+    background: #eff6ff;
+    padding: 14px;
+    border-radius: 8px;
+    margin-top: 15px;
+    line-height: 1.6;
+}
+
+.result {
+    color: #166534;
+    font-weight: bold;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+}
+
+@media(max-width:600px) {
+    svg {
+        height: 330px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Social Network BFS Visualizer</h1>
+    <p>Finding First-Level and Second-Level Friends Using BFS</p>
+</header>
+
+<div class="container">
+
+    <section class="panel">
+        <h2>1. Select Starting User</h2>
+
+        <div class="controls">
+            <select id="startUser">
+                <option value="0">Alice</option>
+                <option value="1">Bob</option>
+                <option value="2">Charlie</option>
+                <option value="3">David</option>
+                <option value="4">Emma</option>
+                <option value="5">Frank</option>
+                <option value="6">Grace</option>
+                <option value="7">Henry</option>
+            </select>
+
+            <button onclick="startBFS()">Run BFS</button>
+            <button onclick="nextStep()">Next Step</button>
+            <button class="reset" onclick="resetBFS()">Reset</button>
+        </div>
+
+        <div id="status">
+            Select a starting user and click Run BFS.
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>2. Social Network Graph</h2>
+
+        <div class="legend">
+            <span><i class="dot" style="background:#facc15"></i> Starting User</span>
+            <span><i class="dot" style="background:#60a5fa"></i> Level 1</span>
+            <span><i class="dot" style="background:#4ade80"></i> Level 2</span>
+            <span><i class="dot" style="background:#cbd5e1"></i> Unvisited</span>
+        </div>
+
+        <svg id="graph" viewBox="0 0 700 400"></svg>
+    </section>
+
+    <section class="panel">
+        <h2>3. BFS Data Structures</h2>
+
+        <div class="data-grid">
+            <div class="data-box">
+                <h3>Adjacency List</h3>
+                <div id="adjacency"></div>
+            </div>
+
+            <div class="data-box">
+                <h3>FIFO Queue</h3>
+                <p id="queue">Empty</p>
+            </div>
+
+            <div class="data-box">
+                <h3>Visited Array</h3>
+                <p id="visited">All false</p>
+            </div>
+
+            <div class="data-box">
+                <h3>Level Array</h3>
+                <p id="levels">All -1</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>4. BFS Results</h2>
+
+        <div class="data-grid">
+            <div class="data-box">
+                <h3>First-Level Friends</h3>
+                <p id="level1">Not calculated</p>
+            </div>
+
+            <div class="data-box">
+                <h3>Second-Level Friends</h3>
+                <p id="level2">Not calculated</p>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<footer>
+    DSA Project | Breadth First Search | Linked-List Adjacency
+</footer>
+
+<script>
+
+const names = [
+    "Alice", "Bob", "Charlie", "David",
+    "Emma", "Frank", "Grace", "Henry"
+];
+
+// Graph represented using adjacency lists
+const adj = [
+    [1, 2],
+    [0, 3, 4],
+    [0, 5],
+    [1, 6],
+    [1, 6, 7],
+    [2, 7],
+    [3, 4],
+    [4, 5]
+];
+
+// Node positions for graph visualization
+const positions = [
+    [350, 55],
+    [170, 140],
+    [530, 140],
+    [80, 270],
+    [260, 270],
+    [440, 270],
+    [160, 370],
+    [540, 370]
+];
+
+let visited = [];
+let level = [];
+let queue = [];
+let firstLevel = [];
+let secondLevel = [];
+let steps = [];
+let stepIndex = 0;
+let running = false;
+
+function showAdjacency() {
+    document.getElementById("adjacency").innerHTML =
+        adj.map((list, i) =>
+            `<p>${names[i]} → ${list.map(x => names[x]).join(", ")}</p>`
+        ).join("");
+}
+
+function drawGraph(current = -1) {
+
+    const svg = document.getElementById("graph");
+
+    let html = "";
+
+    // Draw connections
+    adj.forEach((list, i) => {
+        list.forEach(j => {
+            if (i < j) {
+                let active = visited[i] && visited[j];
+
+                html += `
+                <line class="edge ${active ? 'active' : ''}"
+                x1="${positions[i][0]}"
+                y1="${positions[i][1]}"
+                x2="${positions[j][0]}"
+                y2="${positions[j][1]}"/>
+                `;
+            }
+        });
+    });
+
+    // Draw users
+    names.forEach((name, i) => {
+
+        let cls = "node";
+
+        if (i === Number(document.getElementById("startUser").value)
+            && visited[i]) {
+            cls += " start";
+        }
+        else if (visited[i] && level[i] === 1) {
+            cls += " level1";
+        }
+        else if (visited[i] && level[i] === 2) {
+            cls += " level2";
+        }
+
+        if (visited[i]) cls += " visited";
+
+        if (i === current) cls += " current";
+
+        html += `
+        <g class="${cls}">
+            <circle cx="${positions[i][0]}"
+                    cy="${positions[i][1]}" r="24"/>
+            <text x="${positions[i][0]}"
+                  y="${positions[i][1] + 4}">${name}</text>
+        </g>
+        `;
+    });
+
+    svg.innerHTML = html;
+}
+
+function updateData() {
+
+    document.getElementById("queue").innerText =
+        queue.length
+        ? queue.map(x => names[x]).join(" → ")
+        : "Empty";
+
+    document.getElementById("visited").innerText =
+        visited.map(x => x ? 1 : 0).join(", ");
+
+    document.getElementById("levels").innerText =
+        level.join(", ");
+
+    document.getElementById("level1").innerHTML =
+        firstLevel.length
+        ? `<span class="result">${firstLevel.map(x => names[x]).join(", ")}</span>`
+        : "None";
+
+    document.getElementById("level2").innerHTML =
+        secondLevel.length
+        ? `<span class="result">${secondLevel.map(x => names[x]).join(", ")}</span>`
+        : "None";
+}
+
+function startBFS() {
+
+    resetBFS();
+
+    const start = Number(
+        document.getElementById("startUser").value
+    );
+
+    visited = Array(names.length).fill(false);
+    level = Array(names.length).fill(-1);
+
+    queue = [start];
+
+    visited[start] = true;
+    level[start] = 0;
+
+    firstLevel = [];
+    secondLevel = [];
+    steps = [];
+    stepIndex = 0;
+
+    // Precompute BFS steps
+    let tempQueue = [start];
+    let tempVisited = [...visited];
+    let tempLevel = [...level];
+
+    steps.push({
+        current: start,
+        queue: [...tempQueue],
+        message: `Starting BFS from ${names[start]}.`
+    });
+
+    while (tempQueue.length > 0) {
+
+        let current = tempQueue.shift();
+
+        steps.push({
+            current,
+            queue: [...tempQueue],
+            message: `Dequeued ${names[current]}.`
+        });
+
+        if (tempLevel[current] === 2) {
+            steps.push({
+                current,
+                queue: [...tempQueue],
+                message: `${names[current]} is at level 2. Do not expand further.`
+            });
+            continue;
+        }
+
+        for (let friend of adj[current]) {
+
+            if (!tempVisited[friend]) {
+
+                tempVisited[friend] = true;
+                tempLevel[friend] = tempLevel[current] + 1;
+
+                tempQueue.push(friend);
+
+                steps.push({
+                    current,
+                    queue: [...tempQueue],
+                    visited: [...tempVisited],
+                    level: [...tempLevel],
+                    discovered: friend,
+                    message: `${names[friend]} discovered at level ${tempLevel[friend]}. Enqueued.`
+                });
+            }
+        }
+    }
+
+    // Store final results
+    firstLevel = names
+        .map((name, i) => i)
+        .filter(i => tempLevel[i] === 1);
+
+    secondLevel = names
+        .map((name, i) => i)
+        .filter(i => tempLevel[i] === 2);
+
+    finalVisited = tempVisited;
+    finalLevel = tempLevel;
+
+    running = true;
+
+    document.getElementById("status").innerText =
+        "BFS initialized. Click Next Step to visualize traversal.";
+
+    drawGraph(start);
+    updateData();
+}
+
+let finalVisited = [];
+let finalLevel = [];
+
+function nextStep() {
+
+    if (!running) {
+        document.getElementById("status").innerText =
+            "Please click Run BFS first.";
+        return;
+    }
+
+    if (stepIndex >= steps.length) {
+        document.getElementById("status").innerText =
+            "BFS completed successfully!";
+        return;
+    }
+
+    const s = steps[stepIndex];
+
+    if (s.visited) {
+        visited = [...s.visited];
+        level = [...s.level];
+    }
+
+    queue = [...s.queue];
+
+    document.getElementById("status").innerText =
+        `Step ${stepIndex + 1}: ${s.message}`;
+
+    drawGraph(s.current);
+    updateData();
+
+    stepIndex++;
+
+    if (stepIndex === steps.length) {
+        visited = [...finalVisited];
+        level = [...finalLevel];
+        queue = [];
+
+        drawGraph();
+        updateData();
+
+        document.getElementById("status").innerText =
+            "BFS completed! First-level and second-level friends identified.";
+    }
+}
+
+function resetBFS() {
+
+    visited = Array(names.length).fill(false);
+    level = Array(names.length).fill(-1);
+
+    queue = [];
+    firstLevel = [];
+    secondLevel = [];
+
+    steps = [];
+    stepIndex = 0;
+    running = false;
+
+    finalVisited = [];
+    finalLevel = [];
+
+    document.getElementById("queue").innerText = "Empty";
+    document.getElementById("visited").innerText = "All false";
+    document.getElementById("levels").innerText = "All -1";
+
+    document.getElementById("level1").innerText = "Not calculated";
+    document.getElementById("level2").innerText = "Not calculated";
+
+    document.getElementById("status").innerText =
+        "Select a starting user and click Run BFS.";
+
+    drawGraph();
+}
+
+showAdjacency();
+resetBFS();
+
+</script>
+</body>
+</html>
